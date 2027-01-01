@@ -23,9 +23,12 @@
     fillPage: false, cutoutMode: false, cutoutBack: "answer",
   };
 
+  const DEFAULT_RECENT = ["John 14-17", "Psalm 23", "Matthew 5-7", "Romans 8", "1 Corinthians 13"];
+
   let state = {
     translations: [], selectedKey: "helloao::BSB",
     apiKeys: { esv: "", apibible: "" },
+    recentSearches: [...DEFAULT_RECENT],
     settings: { ...DEFAULT_SETTINGS }, doc: null, zoom: 1.0, autoFit: true,
   };
 
@@ -35,13 +38,37 @@
       if (saved.settings) state.settings = { ...DEFAULT_SETTINGS, ...saved.settings };
       if (saved.apiKeys) state.apiKeys = { ...state.apiKeys, ...saved.apiKeys };
       if (saved.selectedKey) state.selectedKey = saved.selectedKey;
+      if (Array.isArray(saved.recentSearches) && saved.recentSearches.length) state.recentSearches = saved.recentSearches.slice(0, 6);
     }
   } catch {}
 
   const $ = (id) => document.getElementById(id);
   const saveState = () => {
-    try { localStorage.setItem("scriptureMemoryWebV1", JSON.stringify({ settings: state.settings, apiKeys: state.apiKeys, selectedKey: state.selectedKey })); } catch {}
+    try { localStorage.setItem("scriptureMemoryWebV1", JSON.stringify({ settings: state.settings, apiKeys: state.apiKeys, selectedKey: state.selectedKey, recentSearches: state.recentSearches })); } catch {}
   };
+
+  function renderRecentChips() {
+    const box = $("recentChips");
+    if (!box) return;
+    box.innerHTML = "";
+    for (const ref of state.recentSearches) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip";
+      btn.textContent = ref;
+      btn.addEventListener("click", () => { $("refInput").value = ref; fetchCurrent(false); });
+      box.appendChild(btn);
+    }
+  }
+
+  function recordRecentSearch(ref) {
+    const clean = String(ref || "").trim();
+    if (!clean) return;
+    const low = clean.toLowerCase();
+    state.recentSearches = [clean, ...state.recentSearches.filter((r) => r.toLowerCase() !== low)].slice(0, 6);
+    saveState();
+    renderRecentChips();
+  }
 
   let toastTimer = null;
   function toast(msg, type = "") {
@@ -139,6 +166,7 @@
     if (!silent) showLoading(true, `Getting ${ref}…`);
     try {
       state.doc = await BibleClient.fetchPassage(source, id, ref, state.apiKeys);
+      if (!silent) recordRecentSearch(state.doc.reference || ref);
       renderPreview();
       if (!silent) toast(`Loaded ${state.doc.reference} (${state.doc.translation.shortName})`, "success");
     } catch (e) { showError(e.message); if (!silent) toast(e.message, "error"); }
@@ -370,7 +398,6 @@
   $("translationSearch").addEventListener("input", renderTranslations);
   $("translationSelect").addEventListener("change", () => { state.selectedKey = $("translationSelect").value; saveState(); fetchCurrent(false); });
   $("refInput").addEventListener("keydown", (e) => { if (e.key === "Enter") fetchCurrent(false); });
-  document.querySelectorAll(".chip[data-ref]").forEach((c) => c.addEventListener("click", () => { $("refInput").value = c.dataset.ref; fetchCurrent(false); }));
   $("fetchBtn").addEventListener("click", () => fetchCurrent(false));
   $("saveKeysBtn").addEventListener("click", async () => {
     const e = $("esvKeyInput").value.trim(), a = $("apibibleKeyInput").value.trim();
@@ -382,10 +409,10 @@
   });
   $("openEsvBtn").addEventListener("click", () => window.open(`https://www.esv.org/${encodeURIComponent(($("refInput").value || "").trim().replace(/\s+/g, "+")).replace(/%2B/gi, "+")}/`, "_blank", "noopener"));
   $("pasteClipboardBtn").addEventListener("click", async () => {
-    try { const clip = await navigator.clipboard.readText(); if (clip.trim()) { $("customText").value = clip; state.doc = BibleClient.parseCustomText(clip, $("refInput").value.trim() || "Passage", $("customTransLabel").value.trim() || "ESV"); renderPreview(); toast("Formatted pasted text!", "success"); } }
+    try { const clip = await navigator.clipboard.readText(); if (clip.trim()) { $("customText").value = clip; state.doc = BibleClient.parseCustomText(clip, $("refInput").value.trim() || "Passage", $("customTransLabel").value.trim() || "ESV"); recordRecentSearch(state.doc.reference); renderPreview(); toast("Formatted pasted text!", "success"); } }
     catch { $("customText").focus(); toast("Press Ctrl+V inside the box."); }
   });
-  $("customText").addEventListener("paste", () => setTimeout(() => { if ($("customText").value.trim()) { try { state.doc = BibleClient.parseCustomText($("customText").value, $("refInput").value.trim() || "Passage", $("customTransLabel").value.trim() || "ESV"); renderPreview(); toast("Formatted pasted text!", "success"); } catch (err) { showError(err.message); } } }, 30));
+  $("customText").addEventListener("paste", () => setTimeout(() => { if ($("customText").value.trim()) { try { state.doc = BibleClient.parseCustomText($("customText").value, $("refInput").value.trim() || "Passage", $("customTransLabel").value.trim() || "ESV"); recordRecentSearch(state.doc.reference); renderPreview(); toast("Formatted pasted text!", "success"); } catch (err) { showError(err.message); } } }, 30));
 
   ["flPunctuation","flQuotes","flApostrophes","flKeepHyphens","flKeepDigits","flSpacesBetweenLetters","flSpaceAfterPunct","flKeepFirstWord","fillPage","verseBold","hideVerseOne","spaceAfterVerse","showHeadings","showTitle","redLetters","preservePoetry","chapterPageBreak","showPageNumbers"].forEach((id) => $(id).addEventListener("change", () => updateSetting({ [id]: $(id).checked })));
   $("flShowEveryNthWord").addEventListener("input", () => updateSetting({ flShowEveryNthWord: Math.max(0, parseInt($("flShowEveryNthWord").value, 10) || 0) }));
@@ -438,5 +465,6 @@
   $("printBtn").addEventListener("click", () => window.print());
 
   syncControls();
+  renderRecentChips();
   (async () => { await refreshTranslations(); await fetchCurrent(true); })();
 })();
