@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Scripture Memory Formatter</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="app">
+  <header class="toolbar">
+    <div class="brand">
+      <div class="brand-mark">§</div>
+      <div class="brand-text">Scripture Memory</div>
+      <div class="stats-pill" id="statsPill">Ready</div>
+    </div>
+    <div class="toolbar-actions">
+      <div class="zoom-group">
+        <button type="button" id="zoomOutBtn">−</button>
+        <span class="zoom-val" id="zoomVal">100%</span>
+        <button type="button" id="zoomInBtn">+</button>
+      </div>
+      <button type="button" class="btn" id="fillPageBtn">Fill Page</button>
+      <button type="button" class="btn btn-cutout" id="makeCutoutsBtn">Make Cutouts</button>
+      <button type="button" class="btn" id="copyRichBtn">Copy</button>
+      <button type="button" class="btn" id="copyPlainBtn">Plain</button>
+      <button type="button" class="btn btn-primary" id="downloadDocxBtn">.docx</button>
+      <button type="button" class="btn" id="printBtn">Print / PDF</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar">
+      <details class="panel" open>
+        <summary>Passage &amp; Bible</summary>
+        <div class="panel-body">
+          <div class="field">
+            <div class="field-row">
+              <label for="translationSearch">Translation</label>
+              <select id="langFilter" style="width:124px;height:22px;font-size:11px;padding:0 5px">
+                <option value="eng">English</option>
+                <option value="all">All Languages</option>
+              </select>
+            </div>
+            <input type="text" id="translationSearch" placeholder="Search any Bible (ESV, BSB, KJV, NET…)" />
+            <select id="translationSelect"></select>
+          </div>
+          <div class="field">
+            <label for="refInput">Passage Reference</label>
+            <input type="text" id="refInput" value="John 14-17" placeholder="e.g. John 14-17, Psalm 23" />
+            <div class="chips" style="margin-top:3px">
+              <button type="button" class="chip" data-ref="John 14-17">John 14–17</button>
+              <button type="button" class="chip" data-ref="Psalm 23">Psalm 23</button>
+              <button type="button" class="chip" data-ref="Matthew 5-7">Matt 5–7</button>
+              <button type="button" class="chip" data-ref="Romans 8">Romans 8</button>
+              <button type="button" class="chip" data-ref="1 Corinthians 13">1 Cor 13</button>
+            </div>
+          </div>
+          <div class="error-banner" id="errorBanner"></div>
+          <button type="button" class="btn btn-dark" id="fetchBtn" style="width:100%;height:34px">Get Scripture</button>
+
+          <details class="sub-panel">
+            <summary><span>Saved API Keys</span><span id="apiKeyStatusBadge"></span></summary>
+            <div class="sub-body">
+              <div class="field">
+                <label for="esvKeyInput">ESV API Key <span class="hint">(<a href="https://api.esv.org/" target="_blank" rel="noopener">free ↗</a>)</span></label>
+                <input type="password" id="esvKeyInput" placeholder="Adds ESV to dropdown" />
+              </div>
+              <div class="field">
+                <label for="apibibleKeyInput">API.Bible Key <span class="hint">(<a href="https://scripture.api.bible/" target="_blank" rel="noopener">free ↗</a>)</span></label>
+                <input type="password" id="apibibleKeyInput" placeholder="Adds API.Bible versions" />
+              </div>
+              <button type="button" class="btn btn-primary" id="saveKeysBtn" style="height:29px">Save Keys</button>
+            </div>
+          </details>
+
+          <details class="sub-panel">
+            <summary>Or Paste Text Directly</summary>
+            <div class="sub-body">
+              <button type="button" class="btn" id="openEsvBtn" style="height:28px;width:100%">Open on esv.org ↗</button>
+              <textarea id="customText" placeholder="Paste any passage here (auto-formats on Ctrl+V)…"></textarea>
+              <div class="grid-2">
+                <input type="text" id="customTransLabel" value="ESV" style="height:28px" />
+                <button type="button" class="btn btn-dark" id="pasteClipboardBtn" style="height:28px">Paste &amp; Format</button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </details>
+
+      <details class="panel" open>
+        <summary>First-Letter Rules</summary>
+        <div class="panel-body">
+          <label class="toggle"><span>Include Punctuation<small>. , ; : ! ? — ( )</small></span><span class="switch"><input type="checkbox" id="flPunctuation" checked /><span class="slider"></span></span></label>
+          <label class="toggle"><span>Include Quotes<small>“ ” ‘ ’</small></span><span class="switch"><input type="checkbox" id="flQuotes" checked /><span class="slider"></span></span></label>
+          <label class="toggle"><span>Include Apostrophes<small>Father’s → F’</small></span><span class="switch"><input type="checkbox" id="flApostrophes" checked /><span class="slider"></span></span></label>
+          <label class="toggle"><span>Keep Hyphens<small>self-control → s-c</small></span><span class="switch"><input type="checkbox" id="flKeepHyphens" checked /><span class="slider"></span></span></label>
+          <label class="toggle"><span>Keep Numbers / Digits</span><span class="switch"><input type="checkbox" id="flKeepDigits" checked /><span class="slider"></span></span></label>
+          <label class="toggle"><span>Spaces Between Letters<small>L n y h b t</small></span><span class="switch"><input type="checkbox" id="flSpacesBetweenLetters" /><span class="slider"></span></span></label>
+          <label class="toggle"><span>Space After Punctuation<small>. BiG</small></span><span class="switch"><input type="checkbox" id="flSpaceAfterPunct" /><span class="slider"></span></span></label>
+          <div class="field"><label>Letter Casing</label><div class="seg" id="flCasingSeg"><button type="button" data-case="preserve" class="active">Original</button><button type="button" data-case="upper">UPPER</button><button type="button" data-case="lower">lower</button></div></div>
+          <label class="toggle"><span>Keep First Word of Each Verse</span><span class="switch"><input type="checkbox" id="flKeepFirstWord" /><span class="slider"></span></span></label>
+          <div class="field-row"><label for="flShowEveryNthWord" style="font-size:12px;color:var(--text);font-weight:500">Show every Nth word full</label><input type="number" id="flShowEveryNthWord" min="0" max="30" value="0" style="width:64px;height:26px" /></div>
+        </div>
+      </details>
+
+      <details class="panel" open>
+        <summary>Typography</summary>
+        <div class="panel-body">
+          <div class="field">
+            <label for="fontSelect">Font Family</label>
+            <select id="fontSelect">
+              <option value="Cambria">Cambria</option><option value="Georgia">Georgia</option><option value="Garamond">Garamond</option>
+              <option value="Palatino Linotype">Palatino Linotype</option><option value="Constantia">Constantia</option>
+              <option value="Times New Roman">Times New Roman</option><option value="Calibri">Calibri</option>
+              <option value="Arial">Arial</option><option value="Verdana">Verdana</option><option value="__custom__">Custom font…</option>
+            </select>
+            <input type="text" id="customFontInput" class="hidden" placeholder="Exact font name" />
+          </div>
+          <div class="field">
+            <div class="field-row"><label for="fontSize">Font Size <span id="fillSizeTag" class="badge-saved hidden">AUTO FIT</span></label><input type="number" id="fontSizeNum" min="5" max="40" step="0.5" value="10.5" style="width:68px;height:24px" /></div>
+            <div class="range-row"><input type="range" id="fontSize" min="5" max="30" step="0.25" value="10.5" /><span class="range-val" id="fontSizeLbl">10.5 pt</span></div>
+          </div>
+          <div class="field"><label>Line Spacing</label><div class="range-row"><input type="range" id="lineSpacing" min="0.92" max="2.2" step="0.02" value="1.12" /><span class="range-val" id="lineSpacingLbl">1.12</span></div></div>
+          <div class="grid-2">
+            <div class="field"><label>Alignment</label><div class="seg" id="alignSeg"><button type="button" data-align="left" class="active">Left</button><button type="button" data-align="justify">Justify</button></div></div>
+            <div class="field"><label for="textColor">Text Color</label><input type="color" id="textColor" value="#111111" /></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="panel">
+        <summary>Verse Numbers &amp; Structure</summary>
+        <div class="panel-body">
+          <div class="field"><label>Text Layout</label><div class="seg" id="layoutSeg"><button type="button" data-layout="paragraphs" class="active">Paragraphs</button><button type="button" data-layout="verse_per_line">1 / Line</button><button type="button" data-layout="continuous">Flow</button></div></div>
+          <div class="field"><label>Verse Numbers</label><div class="seg" id="verseSeg"><button type="button" data-verse="superscript" class="active">Superscript</button><button type="button" data-verse="inline">Inline</button><button type="button" data-verse="hidden">None</button></div></div>
+          <div class="grid-2">
+            <div class="field"><label>Verse # Size</label><div class="range-row"><input type="range" id="verseSizePct" min="45" max="100" value="65" /><span class="range-val" id="verseSizeLbl" style="min-width:34px">65%</span></div></div>
+            <div class="field"><label for="verseColor">Color / Bold</label><div class="field-row" style="justify-content:flex-start;gap:6px"><input type="color" id="verseColor" value="#111111" /><label style="font-size:11px"><input type="checkbox" id="verseBold" /> Bold</label></div></div>
+          </div>
+          <label class="toggle"><span>Hide Verse 1</span><span class="switch"><input type="checkbox" id="hideVerseOne" checked /><span class="slider"></span></span></label>
+          <label class="toggle"><span>Space After Verse #</span><span class="switch"><input type="checkbox" id="spaceAfterVerse" /><span class="slider"></span></span></label>
+          <div class="field"><label>Chapter Numbers</label><select id="chapterStyle"><option value="inline_bold">Inline Bold</option><option value="drop_cap">Drop Cap</option><option value="heading">Heading Above</option><option value="hidden">Hidden</option></select></div>
+          <div class="grid-2">
+            <div class="field"><label>Ch. # Size</label><div class="range-row"><input type="range" id="chapterSizePct" min="100" max="220" step="2" value="132" /><span class="range-val" id="chapterSizeLbl" style="min-width:36px">132%</span></div></div>
+            <div class="field"><label for="chapterColor">Ch. Color</label><input type="color" id="chapterColor" value="#000000" /></div>
+          </div>
+          <label class="toggle"><span>Section Headings</span><span class="switch"><input type="checkbox" id="showHeadings" /><span class="slider"></span></span></label>
+          <label class="toggle"><span>Passage Title Header</span><span class="switch"><input type="checkbox" id="showTitle" /><span class="slider"></span></span></label>
+          <label class="toggle"><span>Red Letter (Words of Christ)</span><span class="switch"><input type="checkbox" id="redLetters" /><span class="slider"></span></span></label>
+          <label class="toggle"><span>Preserve Poetry Breaks</span><span class="switch"><input type="checkbox" id="preservePoetry" checked /><span class="slider"></span></span></label>
+          <label class="toggle"><span>Page Break Between Chapters</span><span class="switch"><input type="checkbox" id="chapterPageBreak" /><span class="slider"></span></span></label>
+          <label class="toggle"><span>Page Numbers in Footer</span><span class="switch"><input type="checkbox" id="showPageNumbers" /><span class="slider"></span></span></label>
+        </div>
+      </details>
+
+      <details class="panel">
+        <summary>Page Setup</summary>
+        <div class="panel-body">
+          <label class="toggle"><span><strong>Fill Page</strong><small>Auto-scale font to fill page</small></span><span class="switch"><input type="checkbox" id="fillPage" /><span class="slider"></span></span></label>
+          <div class="grid-2">
+            <div class="field"><label for="pageSize">Page Size</label><select id="pageSize"><option value="letter">US Letter</option><option value="a4">A4</option><option value="half_letter">Half-Letter</option><option value="trade_6x9">6×9"</option><option value="a5">A5</option><option value="legal">Legal</option></select></div>
+            <div class="field"><label>Columns</label><div class="seg" id="colSeg"><button type="button" data-col="1" class="active">1</button><button type="button" data-col="2">2</button><button type="button" data-col="3">3</button></div></div>
+          </div>
+          <div class="field">
+            <div class="field-row"><label>Margins (in)</label><div class="chips"><button type="button" class="chip" data-margin="0.3,0.3,0.35,0.35">Tight</button><button type="button" class="chip" data-margin="0.55,0.55,0.65,0.65">Compact</button><button type="button" class="chip" data-margin="1,1,1,1">Normal</button></div></div>
+            <div class="grid-4">
+              <div class="field"><label>Top</label><input type="number" id="marginTop" min="0.15" max="2.5" step="0.05" value="0.55" /></div>
+              <div class="field"><label>Bot</label><input type="number" id="marginBottom" min="0.15" max="2.5" step="0.05" value="0.55" /></div>
+              <div class="field"><label>Left</label><input type="number" id="marginLeft" min="0.15" max="2.5" step="0.05" value="0.65" /></div>
+              <div class="field"><label>Right</label><input type="number" id="marginRight" min="0.15" max="2.5" step="0.05" value="0.65" /></div>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>Indent (in)</label><input type="number" id="firstLineIndent" min="0" max="1" step="0.05" value="0.22" /></div>
+            <div class="field"><label>Para Gap (pt)</label><input type="number" id="paragraphSpacing" min="0" max="24" step="1" value="0" /></div>
+          </div>
+          <div class="field"><label>Column Gap (in)</label><input type="number" id="columnGap" min="0.1" max="1" step="0.05" value="0.3" /></div>
+        </div>
+      </details>
+    </aside>
+
+    <main class="canvas" id="canvas">
+      <div class="cutout-bar" id="cutoutBar">
+        <strong>8-Card Double-Sided Cutouts</strong>
+        <span>Print double-sided (<strong>Flip on Long Edge</strong>) &amp; cut dashed lines.</span>
+        <select id="cutoutBackSelect"><option value="answer">Back: Answer Key</option><option value="first_letter">Back: First Letters</option><option value="blank">Back: Blank</option></select>
+        <button type="button" class="btn" id="exitCutoutsBtn" style="height:27px">Exit</button>
+      </div>
+      <div class="page-scaler" id="pageScaler">
+        <div class="paper" id="paper"><div class="paper-inner scripture-body" id="paperInner"><div class="empty-state"><h3>Loading John 14–17…</h3></div></div></div>
+        <div class="sheet-tag hidden" id="backSheetTag">Back Side — Mirrored (Flip on Long Edge)</div>
+        <div class="paper cutout-back-paper hidden" id="paperBack"><div class="paper-inner scripture-body" id="paperBackInner"></div></div>
+        <div class="page-guide-note" id="pageGuideNote">Live print-accurate preview</div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="loading-overlay" id="loadingOverlay"><div class="loading-card"><div class="spinner"></div><span id="loadingText">Loading…</span></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="bible.js"></script>
+<script src="docx.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
